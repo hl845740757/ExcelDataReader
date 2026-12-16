@@ -4,10 +4,10 @@ namespace ExcelDataReader;
 
 internal sealed class ExcelOpenXmlReader : ExcelDataReader<XlsxWorkbook, XlsxWorksheet>
 {
-    public ExcelOpenXmlReader(Stream stream, bool singlePassMode = false)
+    public ExcelOpenXmlReader(Stream stream, bool singlePassMode, bool returnsRawValue)
     {
         Document = new(stream);
-        Workbook = new XlsxWorkbook(Document);
+        Workbook = new XlsxWorkbook(Document, returnsRawValue);
         Workbook.SinglePassMode = singlePassMode;
         SinglePassMode = singlePassMode;
 

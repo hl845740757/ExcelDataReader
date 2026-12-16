@@ -6,10 +6,11 @@ namespace ExcelDataReader.Core.OpenXmlFormat;
 
 internal sealed class XlsxWorksheet : IWorksheet
 {
-    public XlsxWorksheet(ZipWorker document, XlsxWorkbook workbook, SheetRecord refSheet, bool singlePassMode = false)
+    public XlsxWorksheet(ZipWorker document, XlsxWorkbook workbook, SheetRecord refSheet, bool singlePassMode, bool returnsRawValue)
     {
         Document = document;
         Workbook = workbook;
+        ReturnsRawValue = returnsRawValue;
 
         Name = refSheet.Name;
         VisibleState = refSheet.VisibleState;
@@ -19,7 +20,7 @@ internal sealed class XlsxWorksheet : IWorksheet
         if (string.IsNullOrEmpty(Path))
             return;
 
-        using var sheetStream = Document.GetWorksheetReader(Path, !singlePassMode);
+        using var sheetStream = Document.GetWorksheetReader(Path, preparing: !singlePassMode, returnsRawValue: false);
         
         if (sheetStream == null)
             return;
@@ -108,12 +109,14 @@ internal sealed class XlsxWorksheet : IWorksheet
 
     private XlsxWorkbook Workbook { get; }
 
+    private bool ReturnsRawValue { get; }
+
     public IEnumerable<Row> ReadRows()
     {
         if (string.IsNullOrEmpty(Path))
             yield break;
 
-        using RecordReader sheetStream = Document.GetWorksheetReader(Path, false);
+        using RecordReader sheetStream = Document.GetWorksheetReader(Path, preparing: false, returnsRawValue: ReturnsRawValue);
         if (sheetStream == null)
             yield break;
 
@@ -212,7 +215,7 @@ internal sealed class XlsxWorksheet : IWorksheet
             case DateTime date:
                 return date;
 
-            case string s:
+            case string s when !ReturnsRawValue:
                 NumberFormatString numberFormat = Workbook.GetNumberFormatString(numberFormatIndex, null);
                 if (numberFormat.IsTimeSpanFormat && TryParseToTimeSpan(s, out var timeSpan))
                 {

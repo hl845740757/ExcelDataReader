@@ -4,7 +4,7 @@ using ExcelDataReader.Core.OpenXmlFormat.Records;
 
 namespace ExcelDataReader.Core.OpenXmlFormat.XmlFormat;
 
-internal sealed class XmlWorksheetReader(XmlReader reader, bool preparing) : XmlRecordReader(reader)
+internal sealed class XmlWorksheetReader(XmlReader reader, bool preparing, bool returnsRawValue) : XmlRecordReader(reader)
 {
     private const string NWorksheet = "worksheet";
     private const string NSheetData = "sheetData";
@@ -358,13 +358,13 @@ internal sealed class XmlWorksheetReader(XmlReader reader, bool preparing) : Xml
             {
                 string rawValue = Reader.ReadElementContentAsString();
                 if (!string.IsNullOrEmpty(rawValue))
-                    ConvertCellValue(rawValue, aT, out value, out error);
+                    ConvertCellValue(rawValue, aT, returnsRawValue, out value, out error);
             }
             else if (Reader.NodeType == XmlNodeType.Element && Reader.LocalName == NIs)
             {
                 string rawValue = StringHelper.ReadStringItem(Reader, nsSpreadsheetMl);
                 if (!string.IsNullOrEmpty(rawValue))
-                    ConvertCellValue(rawValue, aT, out value, out error);
+                    ConvertCellValue(rawValue, aT, returnsRawValue, out value, out error);
             }
             else if (!XmlReaderHelper.SkipContent(Reader))
             {
@@ -374,7 +374,7 @@ internal sealed class XmlWorksheetReader(XmlReader reader, bool preparing) : Xml
 
         return new CellRecord(columnIndex, xfIndex, value, error);
 
-        static void ConvertCellValue(string rawValue, string aT, out object value, out CellError? error)
+        static void ConvertCellValue(string rawValue, string aT, bool returnsRawValue, out object value, out CellError? error)
         {
             const NumberStyles style = NumberStyles.Any;
 
@@ -395,10 +395,10 @@ internal sealed class XmlWorksheetReader(XmlReader reader, bool preparing) : Xml
                 case NStr: //// if cached formula string
                     value = Helpers.ConvertEscapeChars(rawValue);
                     return;
-                case "b": //// boolean
+                case "b" when !returnsRawValue: //// boolean
                     value = rawValue == "1";
                     return;
-                case "d": //// ISO 8601 date
+                case "d" when !returnsRawValue: //// ISO 8601 date
                     if (DateTime.TryParseExact(rawValue, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.AllowLeadingWhite | DateTimeStyles.AllowTrailingWhite, out var date))
                     {
                         value = date;
@@ -409,10 +409,10 @@ internal sealed class XmlWorksheetReader(XmlReader reader, bool preparing) : Xml
                     return;
                 case "e": //// error
                     error = ConvertError(rawValue);
-                    value = null;
+                    value = rawValue;
                     return;
                 default:
-                    if (double.TryParse(rawValue, style, CultureInfo.InvariantCulture, out double number))
+                    if (!returnsRawValue && double.TryParse(rawValue, style, CultureInfo.InvariantCulture, out double number))
                     {
                         value = number;
                         return;

@@ -8,10 +8,27 @@ namespace ExcelDataReader;
 public class ExcelReaderConfiguration
 {
     /// <summary>
+    /// Initializes a new instance of the <see cref="ExcelReaderConfiguration"/> class.
+    /// </summary>
+    public ExcelReaderConfiguration()
+        : this(null)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ExcelReaderConfiguration"/> class with a fallback encoding.
+    /// </summary>
+    /// <param name="encoding">The fallback encoding. A null value selects Windows-1252.</param>
+    public ExcelReaderConfiguration(Encoding encoding)
+    {
+        FallbackEncoding = encoding ?? Encoding.GetEncoding(1252);
+    }
+
+    /// <summary>
     /// Gets or sets a value indicating the encoding to use when the input XLS lacks a CodePage record,
     /// or when the input CSV lacks a BOM and does not parse as UTF8. Default: cp1252. (XLS BIFF2-5 and CSV only).
     /// </summary>
-    public Encoding FallbackEncoding { get; set; } = Encoding.GetEncoding(1252);
+    public Encoding FallbackEncoding { get; set; }
 
     /// <summary>
     /// Gets or sets the password used to open password protected workbooks.
@@ -58,4 +75,11 @@ public class ExcelReaderConfiguration
     /// This is not part of RFC 4180; only enable it when reading files that use backslash-style escaping.
     /// </summary>
     public char? EscapeChar { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether to return the stored XLSX cell values as strings
+    /// before converting them to numbers, booleans, dates or durations. Shared strings are resolved to their text.
+    /// Default: false.
+    /// </summary>
+    public bool ReturnsRawValue { get; set; }
 }

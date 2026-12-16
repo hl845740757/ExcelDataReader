@@ -5,10 +5,12 @@ namespace ExcelDataReader.Core.OpenXmlFormat;
 internal sealed class XlsxWorkbook : CommonWorkbook, IWorkbook<XlsxWorksheet>
 {
     private readonly ZipWorker _zipWorker;
+    private readonly bool _returnsRawValue;
            
-    public XlsxWorkbook(ZipWorker zipWorker)
+    public XlsxWorkbook(ZipWorker zipWorker, bool returnsRawValue)
     {
         _zipWorker = zipWorker;
+        _returnsRawValue = returnsRawValue;
         ReadWorkbook();
         ReadSharedStrings();
         ReadStyles();
@@ -27,7 +29,7 @@ internal sealed class XlsxWorkbook : CommonWorkbook, IWorkbook<XlsxWorksheet>
     public IEnumerable<XlsxWorksheet> ReadWorksheets()
     {
         foreach (var sheet in Sheets)
-            yield return new XlsxWorksheet(_zipWorker, this, sheet, SinglePassMode);
+            yield return new XlsxWorksheet(_zipWorker, this, sheet, SinglePassMode, _returnsRawValue);
     }
 
     private void ReadWorkbook()
